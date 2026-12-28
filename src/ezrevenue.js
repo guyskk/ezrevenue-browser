@@ -10,13 +10,12 @@ export function EzrevenueClient({ projectId, projectSecret }) {
       return payload.result
     },
     async encodeToken(payload) {
-      payload.exp = Date.now() + 30 * 60 // 过期时间，建议当前时间+30分钟
       payload.nonce = generateRandomString(16) // 随机字符串，32个字符以内
       const secret = new TextEncoder().encode(projectSecret)
       const jwt = new SignJWT(payload).setProtectedHeader({
         alg: 'HS256',
         project_id: projectId,
-      })
+      }).setExpirationTime('30m') // 过期时间 30 分钟
       const token = await jwt.sign(secret)
       return token
     },
@@ -32,17 +31,17 @@ export function EzrevenueClient({ projectId, projectSecret }) {
     async call(api, params) {
       const token = await self.encodeToken({ method: api, params: params })
       const url = BASE_URL + '/' + api
-      try {
-        let response = await self.sendRequest({ url, content: token })
-        let text = await response.text()
-        return await self.decodeToken(text)
-      } catch (error) {
-        if (error.response) {
-          const { status, data } = error.response
-          console.log(`${api} failed status=${status}, body ==>`, data)
-        }
+      const response = await self.sendRequest({ url, content: token })
+      const text = await response.text()
+      if (!response.ok) {
+        const error = new Error(
+          `${api} failed status=${response.status}, body ==> ${text}`
+        )
+        error.status = response.status
+        error.body = text
         throw error
       }
+      return await self.decodeToken(text)
     },
   }
   return self
