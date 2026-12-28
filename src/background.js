@@ -180,11 +180,12 @@ export function registerEzrevenueBackground({
   /** 判断会员权益是否可用 */
   async function isBalanceUsable({ equityId, equityAlias } = {}) {
     let info = await getCustomerInfo()
+    let targetAlias = equityAlias || 'equity_vip'
     let vipBalance = info.balance_s.find((x) => {
       if (equityId) {
         return x.equity.id === equityId
       } else {
-        return x.equity.alias === equityAlias || 'equity_vip'
+        return x.equity.alias === targetAlias
       }
     })
     return vipBalance?.is_balance_usable
